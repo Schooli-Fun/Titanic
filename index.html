@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kapitän auf der Titanic</title>
+<style>
+/* VOICE: verspielt, ruhig, klar – für ein 10-jähriges Kind mit Autismus, keine Reizflut
+   IDEA: ein Kapitänslogbuch: oben das Meer im Querschnitt, unten die Brücke mit Gesprächen
+   PICTURE: die Titanic von der Seite, der Wut-Eisberg mit sichtbarem Teil unter Wasser
+   COLOUR and TYPE: Meeresblau, Eisweiß, ein warmes Orange als Akzent; Systemschrift, groß
+   LAYOUT: Kopfzeile mit Flaggen und Vorlesen, Meer-Szene, darunter Gesprächsfeld mit großen Knöpfen */
+:root{color-scheme:light dark;
+ --bg:light-dark(#e6f0f6,#0d1a24);--paper:light-dark(#fffdf8,#16263a);--ink:light-dark(#1c2a36,#eef4f8);
+ --muted:light-dark(#566775,#a8bccb);--line:light-dark(#c9d6df,#2f4760);--btn:light-dark(#ffffff,#1d324a);
+ --sea:#1f6496;--accent:#e07a3f;--good:#2f8f5b;--info:light-dark(#eef6fb,#1a3550);--goodbg:light-dark(#edf7f1,#173a2a);--badbg:light-dark(#fdf2ea,#3d2618)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:20px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+#app{display:flex;flex-direction:column;height:100%;max-width:1100px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;flex-wrap:wrap}
+.title{font-weight:800;font-size:18px}
+.hright{display:flex;align-items:center;gap:12px}
+.flags{display:flex;gap:14px;background:none;border:2px solid transparent;border-radius:12px;padding:2px 6px}
+.flags.task{border-color:var(--accent);cursor:pointer;animation:ring 1.6s ease-in-out infinite}
+.flag{display:flex;align-items:center;gap:6px;font-size:15px;line-height:1.2;text-align:left}
+.flag svg{width:26px;height:40px}
+.flags.hide{visibility:hidden}
+.flags.pulse .flag{animation:pulse 1.2s ease-in-out 2}
+@keyframes pulse{50%{transform:scale(1.15)}}
+@keyframes ring{50%{box-shadow:0 0 0 6px rgba(224,122,63,.35)}}
+#autoBtn{display:none;align-items:center;gap:6px;border:2px solid var(--line);background:var(--btn);border-radius:999px;padding:4px 12px 4px 6px;font-size:14px;min-height:44px}
+#autoBtn svg{width:30px;height:30px}
+#autoBtn[aria-pressed=true]{border-color:var(--sea);background:var(--info)}
+body.tts #autoBtn{display:flex}
+#volWrap{display:none;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+body.tts #volWrap{display:flex}
+#vol{width:110px;height:44px;accent-color:#1f6496}
+.ttsonly{display:none}body.tts .ttsonly{display:inline-block}
+.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin:8px 0}
+#sceneWrap{position:relative;flex:0 0 auto;aspect-ratio:20/9;width:min(calc(100% - 20px),calc(44vh * 20 / 9));margin:0 auto;border-radius:16px;overflow:hidden;background:#cfe7f3}
+#scene{width:100%;height:100%;display:block}
+#caption{position:absolute;right:10px;bottom:8px;background:rgba(255,255,255,.9);color:#1c2a36;padding:3px 12px;border-radius:999px;font-size:14px;font-weight:600}
+#caption:empty{display:none}
+#breath{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(15,49,80,.6);color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#breath.on{display:flex}
+#bCircle{width:46%;aspect-ratio:1;max-width:170px;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#ffffff,#bfe3f2);display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:800;color:#1f6496;transform:scale(.55);touch-action:none;cursor:pointer}
+#bCircle:focus-visible{outline:4px solid var(--accent)}
+#bText{margin-top:8px;font-size:19px;font-weight:700;text-align:center;padding:0 10px}
+#panel{flex:1 1 auto;overflow:auto;margin:10px;background:var(--paper);border-radius:16px;padding:14px 16px 18px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.talk{display:flex;gap:14px;align-items:flex-start}
+.portrait{flex:0 0 84px}
+.portrait svg{width:84px;height:84px;display:block}
+.text{flex:1}
+.who{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.speaker{font-weight:700;font-size:15px;color:var(--muted)}
+.say p{margin:0 0 8px}
+.loud{font-weight:800;letter-spacing:.02em}
+.spk{display:none;flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--btn);padding:0;align-items:center;justify-content:center}
+.spk svg{width:26px;height:26px}
+.spk:focus-visible,.spk:hover{border-color:var(--sea);outline:none}
+body.tts .spk{display:inline-flex}
+.task-line{display:inline-block;background:var(--badbg);border:2px dashed var(--accent);border-radius:10px;padding:4px 12px;font-weight:700}
+.fb{border-left:6px solid var(--sea);background:var(--info);padding:8px 12px;border-radius:8px;margin:0 0 10px}
+.fb.good{border-color:var(--good);background:var(--goodbg)}
+.fb.bad{border-color:var(--accent);background:var(--badbg)}
+.glabel{font-size:15px;font-weight:700;color:var(--muted);margin:12px 0 6px}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.opt{display:flex;gap:6px;align-items:stretch}
+button{font:inherit;color:inherit;cursor:pointer}
+.choice{flex:1;display:flex;align-items:center;gap:10px;text-align:left;padding:8px 12px;font-size:18px;background:var(--btn);border:2px solid var(--line);border-radius:12px;min-height:58px}
+.choice svg{flex:0 0 38px;width:38px;height:38px}
+.choice:hover,.choice:focus-visible{border-color:var(--sea);outline:none}
+.choice:disabled{opacity:.4;cursor:default}
+.choice.done{border-color:var(--good);background:var(--goodbg)}
+.opt .spk{align-self:center}
+.faces{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.facebtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 12px;background:var(--btn);border:2px solid var(--line);border-radius:14px;font-size:16px;min-width:110px}
+.facebtn svg{width:80px;height:80px;flex:none}
+.facebtn:disabled{opacity:.4}
+.facebtn:hover,.facebtn:focus-visible{border-color:var(--sea);outline:none}
+.translator{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 8px}
+.tbox{background:var(--btn);border:2px solid var(--line);border-radius:12px;padding:6px 12px;font-weight:700}
+.tmachine{background:var(--sea);color:#fff;border-radius:12px;padding:6px 12px;font-size:15px;font-weight:700}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end}
+.primary{background:var(--sea);color:#fff;border:0;border-radius:12px;padding:12px 26px;font-size:18px;font-weight:700;min-height:50px}
+.primary:disabled{opacity:.35;cursor:default}
+.primary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.secondary{background:transparent;border:2px solid var(--line);border-radius:12px;padding:10px 18px;font-size:16px;min-height:48px}
+.techlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px;margin:6px 0}
+.tech{display:flex;align-items:center;gap:10px;font-size:17px}
+.tech svg{width:36px;height:36px;flex:0 0 36px}
+.tip{font-size:16px;color:var(--muted);margin-top:8px;min-height:1.4em}
+input[type=text]{font:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--btn);color:var(--ink);width:min(100%,340px)}
+input[type=text]:focus{outline:3px solid var(--accent);border-color:var(--sea)}
+.stars{font-size:32px;letter-spacing:6px;color:#e7a51c}
+h2{font-size:24px;margin:0 0 8px;line-height:1.15}
+/* SVG-Szene */
+.mv{transition:transform 1s ease-in-out;transform-box:fill-box}
+#under{transform-origin:50% 0%}
+#shipFlip{transform-origin:50% 50%}
+#shipBob{animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+.shake{animation:shake .6s ease-in-out 2}
+@keyframes shake{25%{transform:translateX(-6px) rotate(-1deg)}75%{transform:translateX(6px) rotate(1deg)}}
+.wave{fill:none;stroke:#e07a3f;stroke-width:5;stroke-linecap:round;opacity:0;transition:opacity .8s}
+.wave.on{opacity:.75;animation:wv 2.6s ease-in-out infinite}
+@keyframes wv{50%{opacity:.35}}
+.fade{transition:opacity .8s}
+.hot{fill:transparent;pointer-events:none}
+.hot.on{pointer-events:all;cursor:pointer}
+.ringc{fill:none;stroke:#e07a3f;stroke-width:4;stroke-dasharray:8 6;opacity:0}
+.ringc.on{opacity:1;animation:rp 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes rp{50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:600px){#volWrap span{display:none}#vol{width:80px}body{font-size:18px}.portrait{flex-basis:56px}.portrait svg{width:56px;height:56px}.flag span{display:none}#autoBtn span{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <div class="title" id="hTitle">Kapitän auf der Titanic</div>
+  <div class="hright">
+   <button id="autoBtn" aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M8 16h6l8-7v22l-8-7H8z" fill="#1f6496"/><path d="M26 14q4 6 0 12M30 10q8 10 0 20" stroke="#1f6496" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg><span>Automatisch vorlesen: aus</span></button>
+   <label id="volWrap"><span>Lautstärke</span><input type="range" id="vol" min="0.2" max="1" step="0.1" aria-label="Lautstärke der Stimmen"></label>
+   <button class="flags hide" id="flags" aria-label="Flaggen"></button>
+  </div>
+ </header>
+ <div id="sceneWrap">
+  <svg id="scene" viewBox="0 0 800 360" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+   <defs>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9ddf0"/><stop offset="1" stop-color="#eef8fc"/></linearGradient>
+    <linearGradient id="gSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d7fb2"/><stop offset="1" stop-color="#0e2f4d"/></linearGradient>
+    <linearGradient id="gIce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bfe3f2"/></linearGradient>
+   </defs>
+   <rect width="800" height="152" fill="url(#gSky)"/>
+   <circle cx="720" cy="42" r="22" fill="#fff4c9"/>
+   <rect y="150" width="800" height="210" fill="url(#gSea)"/>
+   <g id="insel" class="mv" style="transform:translateX(-300px)">
+    <ellipse cx="70" cy="153" rx="80" ry="20" fill="#e8d39b"/>
+    <path d="M10 152 Q70 112 130 152Z" fill="#6fb36a"/>
+    <path d="M78 150 Q74 118 84 92" stroke="#8a5a32" stroke-width="6" fill="none"/>
+    <path d="M84 92 q-26 -6 -38 8 M84 92 q22 -10 36 4 M84 92 q-8 -22 -26 -24 M84 92 q12 -20 30 -18" stroke="#3f8f4a" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <rect x="22" y="40" width="104" height="26" rx="13" fill="#fff"/>
+    <text x="74" y="58" text-anchor="middle" font-size="15" font-weight="700" fill="#2f6f3a" font-family="system-ui,sans-serif">Ruheinsel</text>
+   </g>
+   <g id="bergU" class="mv fade" style="transform:translateX(640px);opacity:0">
+    <polygon id="under" class="mv" points="-62,150 58,150 95,200 80,262 20,318 -50,300 -92,232" fill="#cfeaf6" opacity=".85" style="transform:scale(.45)"/>
+   </g>
+   <g id="shipBob"><g id="shipMove" class="mv"><g id="shipFlip" class="mv"><g id="shipShake">
+    <line x1="140" y1="34" x2="140" y2="112" stroke="#3b3b3b" stroke-width="3"/>
+    <line x1="392" y1="34" x2="392" y2="112" stroke="#3b3b3b" stroke-width="3"/>
+    <path d="M140 36 L392 36" stroke="#555" stroke-width="1"/>
+    <rect x="165" y="98" width="200" height="14" fill="#f5f2ea"/>
+    <rect x="150" y="112" width="236" height="16" fill="#ffffff"/>
+    <g fill="#e2a24a"><rect x="190" y="56" width="20" height="42"/><rect x="236" y="56" width="20" height="42"/><rect x="282" y="56" width="20" height="42"/><rect x="328" y="56" width="20" height="42"/></g>
+    <g fill="#222"><rect x="190" y="56" width="20" height="10"/><rect x="236" y="56" width="20" height="10"/><rect x="282" y="56" width="20" height="10"/><rect x="328" y="56" width="20" height="10"/></g>
+    <g fill="#9fc6dc"><circle cx="175" cy="120" r="2.5"/><circle cx="195" cy="120" r="2.5"/><circle cx="215" cy="120" r="2.5"/><circle cx="235" cy="120" r="2.5"/><circle cx="255" cy="120" r="2.5"/><circle cx="275" cy="120" r="2.5"/><circle cx="295" cy="120" r="2.5"/><circle cx="315" cy="120" r="2.5"/><circle cx="335" cy="120" r="2.5"/><circle cx="355" cy="120" r="2.5"/></g>
+    <path d="M118 128 L412 128 L398 150 L132 150Z" fill="#1d1d1f"/>
+    <path d="M132 150 L398 150 L390 166 L140 166Z" fill="#a3322b"/>
+    <text x="372" y="142" font-size="8" fill="#fff" font-weight="700" font-family="system-ui,sans-serif">TITANIC</text>
+    <path id="kratzer" d="M396 132 l-6 5 l5 3 l-6 6" stroke="#fff" stroke-width="2" fill="none" opacity="0"/>
+   </g></g></g></g>
+   <rect y="150" width="800" height="210" fill="#0e2f4d" opacity=".28"/>
+   <path d="M0 150 Q20 146 40 150 T80 150 T120 150 T160 150 T200 150 T240 150 T280 150 T320 150 T360 150 T400 150 T440 150 T480 150 T520 150 T560 150 T600 150 T640 150 T680 150 T720 150 T760 150 T800 150" stroke="#e8f6fd" stroke-width="2" fill="none" opacity=".8"/>
+   <g id="bergT" class="mv fade" style="transform:translateX(640px);opacity:0">
+    <polygon points="-40,150 -22,112 -8,120 6,84 20,104 42,150" fill="url(#gIce)" stroke="#9fd0e6" stroke-width="1.5"/>
+    <g id="tipLabel" class="fade" style="opacity:0">
+     <rect id="tipRect" x="-58" y="46" width="116" height="26" rx="13" fill="#fff" stroke="#e07a3f" stroke-width="2"/>
+     <text id="tipText" x="0" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="#b4531f" font-family="system-ui,sans-serif">Zu laut!</text>
+    </g>
+    <circle id="ringTip" class="ringc" cx="0" cy="118" r="52"/>
+    <circle id="ringUnder" class="ringc" cx="0" cy="235" r="70"/>
+    <rect id="hotTip" class="hot" x="-70" y="60" width="140" height="92"/>
+    <rect id="hotUnder" class="hot" x="-110" y="152" width="220" height="180"/>
+   </g>
+   <g id="underLabel" class="fade" style="opacity:0">
+    <rect x="16" y="300" width="330" height="40" rx="10" fill="rgba(14,47,77,.75)"/>
+    <text id="underText" x="30" y="326" font-size="17" font-weight="700" fill="#fff" font-family="system-ui,sans-serif"></text>
+   </g>
+   <g id="waves"></g>
+   <g id="bla" class="fade" style="opacity:0">
+    <rect id="blaRect" x="14" y="10" width="108" height="30" rx="15" fill="#fff" stroke="#e07a3f" stroke-width="2"/>
+    <text id="blaText" x="68" y="31" text-anchor="middle" font-size="15" font-weight="800" fill="#b4531f" font-family="system-ui,sans-serif">BLA BLA!</text>
+   </g>
+  </svg>
+  <div id="caption"></div>
+  <div id="breath"><button id="bCircle" aria-label="Gedrückt halten zum Einatmen">1</button><div id="bText"></div></div>
+ </div>
+ <main id="panel" aria-live="polite"></main>
+</div>
+
+<script>
+{
+const KEY='titanic-wut-eisberg-v1';
+const $=s=>document.querySelector(s);
+const panel=$('#panel');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- Speichern ---------- */
+function fresh(){return {name:'',cp:'start',ch:1,cur:null,log:[],done:{},auto:false,vol:.7}}
+function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let S=Object.assign(fresh(),load()||{});
+/* alte Spielstände (nur Kapitel 1) übernehmen */
+if(S.cp==='teil1'){S.cp='t1';S.ch=1}else if(S.cp==='teil2'){S.cp='t2';S.ch=1}else if(S.cp==='done1'){S.cp='menu';const l=S.log[S.log.length-1];if(l&&!S.done[1])S.done[1]=stars(l)}
+S.log.forEach(l=>{if(!l.ch)l.ch=1});
+const N=()=>esc(S.name);
+function stars(e){return (e.crashed?0:1)+(e.me>=3?1:0)+(e.first>=3?1:0)}
+
+/* ---------- Vorlesen: nur Stimmen, die auf dem Gerät installiert sind ---------- */
+const synth=window.speechSynthesis;
+let V={},found=[],hasTTS=false;
+const FEM=/anna|helena|petra|katja|hedda|marlene|vicki|sandy|shelley|grandma|amala|seraphina|louisa|elke|gisela|ingrid|klara|maja|tanja|yvonne|female|weiblich|frau/i;
+const MAL=/markus|yannick|martin|viktor|stefan|conrad|killian|florian|jonas|eddy|\bflo\b|grandpa|reed|rocko|ralf|hans|\bmale\b|männlich|\bmann\b/i;
+const NOVEL=/grandma|grandpa|rocko|eddy|reed|sandy|shelley|\bflo\b/i;
+const GOOD=/premium|enhanced|erweitert|natural|neural|verbessert/i;
+const gender=v=>!v?'?':FEM.test(v.name)?'f':MAL.test(v.name)?'m':'?';
+const score=v=>(GOOD.test(v.name)?3:0)-(NOVEL.test(v.name)?3:0)+(/de[-_]DE/i.test(v.lang)?1:0);
+function pickVoice(){
+ let vs=[];try{vs=synth.getVoices().filter(v=>/^de/i.test(v.lang)&&v.localService)}catch(e){}
+ vs.sort((x,y)=>score(y)-score(x));
+ const F=vs.filter(v=>gender(v)==='f'),M=vs.filter(v=>gender(v)==='m'),any=vs[0]||null;
+ const nv=l=>l.filter(v=>!NOVEL.test(v.name)),Fg=nv(F),Mg=nv(M);
+ V={erz:F[0]||any,lena:Fg[1]||F[0]||any,mia:Fg[2]||Fg[1]||F[0]||any,
+    kap:Mg[0]||M[0]||any,tom:Mg[1]||Mg[0]||M[0]||any,jonas:Mg[2]||Mg[1]||Mg[0]||M[0]||any};
+ found=vs;hasTTS=!!any;document.body.classList.toggle('tts',hasTTS);}
+if(synth){pickVoice();try{synth.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+/* Stimmlage je Figur: Kinder höher; Kapitän = Junge */
+function params(role,style){
+ const v=V[role]||V.erz;if(!v)return null;const m=gender(v)==='m';
+ let pitch={erz:1,lena:m?1.8:1.45,mia:m?1.7:1.3,kap:m?1.35:.95,tom:m?(V.tom===V.kap?1.1:1.2):.8,jonas:m?1.25:.85}[role]||1;
+ let rate={erz:.92,lena:1.02,mia:.98,kap:.95,tom:.95,jonas:.97}[role]||.92,vol=.75;
+ if(style==='laut'){rate+=.15;pitch+=.1;vol=1}
+ if(style==='ruhig'){rate-=.12;vol=.6}
+ return {v,pitch:Math.min(2,pitch),rate,volume:Math.min(1,vol*S.vol)};}
+function say(segs){if(!hasTTS||!segs.length)return;try{synth.cancel();
+ segs.forEach(sg=>{const p=params(sg.role,sg.style);if(!p)return;const u=new SpeechSynthesisUtterance(sg.t);
+  u.voice=p.v;u.lang=p.v.lang;u.pitch=p.pitch;u.rate=p.rate;u.volume=p.volume;synth.speak(u)})}catch(e){}}
+function hush(){try{synth&&synth.cancel()}catch(e){}}
+/* Text in Abschnitte je Stimme zerlegen: data-v = Figur, .loud = laut */
+function segments(root,def){
+ const out=[];
+ const walk=(n,role,style)=>{
+  if(n.nodeType===3){out.push({t:n.textContent,role,style});return}
+  if(n.nodeType!==1||n.classList.contains('nospeak'))return;
+  const r=n.dataset.v||role,st=n.classList.contains('loud')?'laut':(n.dataset.s||style);
+  n.childNodes.forEach(c=>walk(c,r,st));
+  if(/^(P|LI|DIV|H2|BR)$/.test(n.tagName))out.push({t:' ',role:r,style:st});};
+ walk(root,def,'normal');
+ const m=[];
+ out.forEach(x=>{const l=m[m.length-1];if(l&&(l.role===x.role&&l.style===x.style||!x.t.trim()))l.t+=x.t;else m.push({...x})});
+ return m.map(x=>({...x,t:(x.style==='laut'?x.t.toLowerCase():x.t).replace(/[„“"]/g,'').replace(/\s+/g,' ').trim()})).filter(x=>x.t);}
+const speakEl=(el,role)=>{if(el)say(segments(el,role))};
+const SPK='<svg viewBox="0 0 40 40"><path d="M8 16h6l8-7v22l-8-7H8z" fill="#1f6496"/><path d="M26 14q4 6 0 12M30 10q8 10 0 20" stroke="#1f6496" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>';
+const spkBtn=(t,label='Vorlesen',role='erz')=>`<button class="spk nospeak" data-say="${esc(t)}" data-role="${role}" aria-label="${label}">${SPK}</button>`;
+function autoLabel(){const b=$('#autoBtn');b.setAttribute('aria-pressed',S.auto);b.querySelector('span').textContent='Automatisch vorlesen: '+(S.auto?'an':'aus')}
+$('#autoBtn').onclick=()=>{S.auto=!S.auto;save();autoLabel();if(S.auto)speakEl($('.say'),panel.dataset.voice);else hush()};
+autoLabel();
+const vol=$('#vol');vol.value=S.vol;vol.oninput=()=>{S.vol=+vol.value;save()};
+vol.onchange=()=>say([{t:'So laut spreche ich.',role:'erz',style:'normal'}]);
+
+/* ---------- Spielzustand eines Durchgangs ---------- */
+let g,C;
+function newRun(){g={stage:1,me:3,others:3,pending:false,stoppN:0,said:false,used:[],crashed:false,first:0}}
+newRun();
+
+/* ---------- Icons ---------- */
+const BUBBLE='<svg viewBox="0 0 40 40"><path d="M5 8h30v18H17l-8 7v-7H5z" fill="#ececec" stroke="#888" stroke-width="2"/>';
+const IC={
+ stopp:'<svg viewBox="0 0 40 40"><polygon points="13,2 27,2 38,13 38,27 27,38 13,38 2,27 2,13" fill="#c8372d"/><text x="20" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">STOPP</text></svg>',
+ pause:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#2f73a8"/><rect x="13" y="11" width="5" height="18" rx="2" fill="#fff"/><rect x="22" y="11" width="5" height="18" rx="2" fill="#fff"/></svg>',
+ laut:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#fde3d2"/><path d="M9 16h5l7-6v20l-7-6H9z" fill="#b4531f"/><path d="M25 14q4 6 0 12M29 10q8 10 0 20" stroke="#b4531f" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+ insel:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#d9eef8"/><ellipse cx="20" cy="30" rx="14" ry="5" fill="#e8d39b"/><path d="M20 30q-1-9 2-15" stroke="#8a5a32" stroke-width="2.5" fill="none"/><path d="M22 15q-8-2-11 3M22 15q7-3 10 1M22 15q-1-6-7-7" stroke="#3f8f4a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+ ein6:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#cfeaf6"/><circle cx="20" cy="20" r="12" fill="#fff"/><text x="20" y="26" text-anchor="middle" font-size="17" font-weight="800" fill="#1f6496" font-family="system-ui,sans-serif">6</text></svg>',
+ aus:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#cfeaf6"/><path d="M9 14q6-3 11 0t11 0M9 20q6-3 11 0t11 0M9 26q6-3 11 0t11 0" stroke="#1f6496" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+ bad:BUBBLE+'<text x="20" y="23" text-anchor="middle" font-size="15" font-weight="800" fill="#c8372d" font-family="system-ui,sans-serif">!!</text></svg>',
+ talk:BUBBLE+'<circle cx="13" cy="17" r="2.2" fill="#1f6496"/><circle cx="20" cy="17" r="2.2" fill="#1f6496"/><circle cx="27" cy="17" r="2.2" fill="#1f6496"/></svg>',
+ aushalten:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#ececec" stroke="#888" stroke-width="2"/><circle cx="14" cy="16" r="2" fill="#555"/><circle cx="26" cy="16" r="2" fill="#555"/><path d="M12 26h16M15 23v6M20 23v6M25 23v6" stroke="#555" stroke-width="2"/></svg>',
+ drohen:BUBBLE+'<path d="M22 10l-6 9h5l-3 7 8-10h-5z" fill="#c8372d"/></svg>'
+};
+const TECH=[
+ ['stopp','Stopp'],['pause','Ich brauche eine Pause'],['laut','Es ist mir zu laut'],
+ ['insel','Ich fahre zur Ruheinsel (ich gehe in den Ruheraum)'],['ein6','Ich atme ein und zähle bis 6'],['aus','Ich atme langsam aus']];
+const TECH_INFO={stopp:'Du bremst. Der Eisberg kommt nicht näher.',pause:'Du sagst: Ich brauche eine Pause.',laut:'Du sagst, was dich stört.',
+ insel:'Du gehst an einen ruhigen Ort.',ein6:'Das macht die Wut kleiner.',aus:'Erst einatmen, dann langsam ausatmen.'};
+const isTech=id=>TECH.some(t=>t[0]===id);
+
+/* ---------- Kapitel ----------
+   Jedes Kapitel: Situation (Teil 1, Kapitän) + Perspektivwechsel (Teil 2).
+   others: weitere Wege; good:1 = hilfreicher Satz, sonst verletzend. s1: Wirkung auf Stufe 1. */
+const CH=[
+{n:1,title:'Die laute Stimme',tip:'Zu laut!',bubble:'BLA BLA!',waves:true,
+ under:{1:'Unter Wasser: noch klein',2:'Unter Wasser: Die Wut wird groß.',3:'Ich will ärgern. Ich will hauen.'},
+ intro:[
+  {html:'<h2>Kapitel 1: Die laute Stimme</h2><p>Du sitzt in der Klasse. Neben dir sitzt Lena.</p>'},
+  {who:'lena',mood:'laut',html:'<p class="loud">„UND DANN HAB ICH … UND DANN … HIHIHI! UND WEISST DU WAS?“</p>'},
+  {html:'<p>Lena redet viel. Laut. Mit hoher Stimme.</p>'}],
+ stage:{1:'Lena ist sehr laut.',2:'Die Stimme geht nicht aus deinem Kopf. Du wirst wütend.',3:'Die Wut ist riesig. Du willst hauen. Der Eisberg ist ganz nah!'},
+ target:'Lena',
+ others:[['klappe','Ich rufe: „Halt die Klappe!“',0,'Lena ist traurig. Die grüne Flagge sinkt. Und deine Wut wird größer.']],
+ drohen:'Ich rufe: „Ich bring dich um!“',crashLine:'„ICH BRING DICH UM!“',crashWho:'lena',crashAfter:'Lena erschrickt. Die anderen auch.',
+ s1:{
+  stopp:{t:'Du sagst: „Stopp!“ Lena hört kurz auf. Sie weiß nicht, was los ist. <b>Sag ihr, was dich stört.</b>'},
+  laut:{said:1,cls:'good',t:'Lena sagt: <span data-v="lena">„Oh, Entschuldigung.“</span> Sie wird leiser – aber bald ist sie wieder laut. Leise sein ist schwer für Lena. <b>Gut, dass du es gesagt hast!</b>',
+   again:'Lena versucht es. Aber sie schafft es nicht lange. Was kannst du noch tun?'}},
+ pause:'Die Lehrerin nickt. Du darfst kurz raus. Die Titanic fährt sicher vorbei.',
+ insel:'Die Titanic fährt zur Ruheinsel. Dort ist es still.',
+ earlyTip:'Manchmal hilft vorher schon ein Satz: „Es ist mir zu laut.“',
+ t2intro:cr=>[
+  {who:'tom',voice:'erz',html:'<h2>Teil 2: Du bist Tom</h2><p>Tom sitzt auch in der Klasse.</p>'},
+  {who:'kap',voice:'erz',mood:'wuetend',html:(cr?'<p>Der Kapitän ruft:</p>':'<p>Stell dir vor, der Kapitän ruft:</p>')+'<p class="loud" data-v="kap">„ICH BRING DICH UM!“</p>'}],
+ qs:[
+  {who:'erz',q:'Wie fühlt sich Tom? Tippe auf das passende Gesicht.',faces:1,opts:[
+   {face:['tom','froh'],t:'lustig',fb:'Schau noch mal. Die Worte klingen gefährlich.'},
+   {face:['tom','egal'],t:'egal',fb:'Schau noch mal. Tom ist es nicht egal.'},
+   {face:['tom','erschrocken'],t:'erschrocken',ok:1,fb:'Genau. Tom erschrickt. Er weiß nicht, wie der Kapitän es meint.'}]},
+  {who:'erz',pre:'<div class="translator"><span class="tbox">„Ich bring dich um!“</span><span class="tmachine">Wort-Übersetzer</span><span class="tbox">?</span></div>',
+   q:'Was meint der Kapitän wirklich?',ov:'kap',opts:[
+   {t:'„Ich will dir wehtun.“',fb:'Nein. Er will nicht wirklich wehtun. Er ist sehr wütend.'},
+   {t:'„Ich mache Spaß.“',fb:'Nein. Er ist wirklich wütend. Nur die Worte sind zu krass.'},
+   {t:'„Ich bin sehr wütend auf dich. Ich weiß nicht weiter.“',ok:1,
+    fb:'<p><b>Richtig!</b></p><p>Kinder mit Autismus sagen manchmal krasse Worte, wenn sie sehr wütend sind. Sie meinen es nicht so schlimm.</p><p><b>Aber:</b> Die anderen wissen das nicht. Sie bekommen Angst.</p>'}]},
+  {who:'tom',q:'Was kann Tom tun?',opts:[
+   {t:'Tom schreit zurück.',fb:'Dann wird es noch lauter. Der Eisberg wird größer.'},
+   {t:'Tom wird leiser und sagt: „Ich merke, du bist sehr wütend.“',ok:1,fb:'Gut. Tom bleibt ruhig. So wird es leiser.'},
+   {t:'Tom lacht den Kapitän aus.',fb:'Auslachen macht die Wut größer. Und es tut weh.'}]},
+  {who:'kap',mood:'sauer',q:'Du bist wieder Kapitän. Welcher Satz ist besser?',ov:'kap',opts:[
+   {t:'„Ich bring dich um!“',fb:'Tom erschrickt wieder. Sag, wie es dir wirklich geht.'},
+   {t:'„Ich bin sehr wütend auf dich.“',ok:1,who:'tom',mood:'froh',heal:1,fb:'Tom sagt: <span data-v="tom">„Ah, okay. Jetzt verstehe ich dich.“</span> Tom hat keine Angst mehr.'},
+   {t:'„Halt die Klappe!“',fb:'Das tut Tom weh. Sag, wie es dir wirklich geht.'}]}],
+ merk:'Früh auf die Spitze schauen. Krasse Worte machen Angst. Besser: „Ich bin sehr wütend auf dich.“'},
+
+{n:2,title:'Alle lachen',tip:'Ich verstehe das nicht!',bubble:'HAHAHA!',waves:true,
+ under:{1:'Unter Wasser: noch klein',2:'Unter Wasser: Die Wut wird groß.',3:'Ich will ärgern. Ich will stören.'},
+ intro:[
+  {html:'<h2>Kapitel 2: Alle lachen</h2><p>Es ist Pause. Mia und Tom spielen zusammen.</p>'},
+  {who:'mia',mood:'froh',html:'<p class="loud">„HIHIHI! HAHAHA!“</p>'},
+  {html:'<p>Die beiden lachen. Du stehst daneben und schaust zu.</p><p>Du verstehst nicht, worüber sie lachen.</p>'}],
+ stage:{1:'Mia und Tom lachen. Du verstehst nicht, warum.',2:'Sie lachen immer weiter. Du wirst wütend.',3:'Die Wut ist riesig. Du willst das Spiel kaputt machen. Der Eisberg ist ganz nah!'},
+ target:'Mia',
+ others:[['doof','Ich rufe: „Ihr seid doof!“',0,'Mia und Tom sind traurig. Die grüne Flagge sinkt. Und deine Wut wird größer.'],
+         ['frage','Ich frage: „Worüber lacht ihr?“',1]],
+ drohen:'Ich rufe: „Ich bring euch um!“',crashLine:'„HÖRT AUF ZU LACHEN! ICH BRING EUCH UM!“',crashWho:'mia',crashAfter:'Mia und Tom erschrecken. Sie hören auf zu spielen.',
+ s1:{
+  stopp:{t:'Du sagst: „Stopp!“ Mia und Tom hören auf zu lachen. Sie schauen dich an. Sie wissen nicht, was los ist. <b>Was willst du wissen?</b>'},
+  laut:{said:1,t:'Du sagst: „Es ist mir zu laut.“ Die beiden lachen leiser. Aber du verstehst immer noch nicht, worüber sie lachen.',
+   again:'Sie sind schon leiser. Aber was ist so lustig? Du weißt es immer noch nicht.'},
+  frage:{solve:1,t:'<p>Du fragst: „Worüber lacht ihr?“</p><p>Mia erklärt: <span data-v="mia">„Tom hat eine lustige Grimasse gemacht. Willst du mitspielen?“</span></p><p>Jetzt weißt du: Sie lachen nicht über dich.</p>'}},
+ pause:'Du machst kurz eine Pause. Dein Kopf wird ruhiger. Die Titanic fährt sicher vorbei.',
+ insel:'Du gehst in den Ruheraum. Dort ist es still.',
+ earlyTip:'Du kannst auch fragen: „Worüber lacht ihr?“',
+ t2intro:cr=>[
+  {who:'mia',voice:'erz',mood:'froh',html:'<h2>Teil 2: Du bist Mia</h2><p>Du spielst mit Tom. Tom macht eine lustige Grimasse. Ihr lacht.</p>'},
+  {who:'kap',voice:'erz',mood:'sauer',html:'<p>Der Kapitän steht daneben. Er lacht nicht.</p>'}],
+ qs:[
+  {who:'erz',q:'Wie fühlt sich der Kapitän? Tippe auf das passende Gesicht.',faces:1,opts:[
+   {face:['kap','froh'],t:'fröhlich',fb:'Schau noch mal. Der Kapitän lacht nicht mit.'},
+   {face:['kap','sauer'],t:'wütend',ok:1,fb:'Genau. Der Kapitän ist wütend.'},
+   {face:['kap','egal'],t:'egal',fb:'Schau noch mal. Dem Kapitän ist es nicht egal.'}]},
+  {who:'erz',q:'Warum ist der Kapitän wütend?',opts:[
+   {t:'Er hat Hunger.',fb:'Schau noch mal: Was ist gerade passiert?'},
+   {t:'Er versteht nicht, worüber ihr lacht.',ok:1,fb:'<p><b>Richtig.</b></p><p>Er weiß nicht, was so lustig ist. Das ist schwer für ihn. Und es macht ihn wütend.</p>'},
+   {t:'Er mag Mia nicht.',fb:'Nein. Er versteht nur nicht, worüber ihr lacht.'}]},
+  {who:'mia',q:'Was kann Mia tun?',opts:[
+   {t:'Mia lacht noch lauter.',fb:'Dann wird der Kapitän noch wütender.'},
+   {t:'Mia sagt: „Geh weg!“',fb:'Das tut weh. Der Eisberg wird größer.'},
+   {t:'Mia erklärt: „Tom hat eine Grimasse gemacht. Willst du mitspielen?“',ok:1,fb:'Gut. Jetzt versteht der Kapitän es. Und er darf mitspielen.'}]},
+  {who:'kap',mood:'sauer',q:'Du bist wieder Kapitän. Was kannst du sagen?',ov:'kap',opts:[
+   {t:'„Hört auf zu lachen!“',fb:'Dann wissen die beiden nicht, was los ist. Frag lieber nach.'},
+   {t:'„Worüber lacht ihr?“',ok:1,who:'mia',mood:'froh',heal:1,fb:'Mia sagt: <span data-v="mia">„Über Toms Grimasse! Schau mal!“</span>'},
+   {t:'„Ihr seid doof!“',fb:'Das tut weh. Frag lieber nach.'}]}],
+ merk:'Wenn ich etwas nicht verstehe, frage ich: „Worüber lacht ihr?“'},
+
+{n:3,title:'Mein Freund Jonas',tip:'Jonas spielt mit Mia!',bubble:null,waves:false,
+ under:{1:'Unter Wasser: noch klein',2:'Unter Wasser: Die Wut wird groß.',3:'Ich will Jonas ärgern.'},
+ intro:[
+  {html:'<h2>Kapitel 3: Mein Freund Jonas</h2><p>Jonas ist dein Freund. Du magst ihn sehr.</p>'},
+  {who:'kap',mood:'froh',html:'<p>„Jonas, spielen wir in der Pause Lego?“</p>'},
+  {who:'jonas',mood:'ruhig',html:'<p>„Heute spiele ich mit Mia Fangen.“</p>'},
+  {html:'<p>Jonas macht etwas anderes, als du dir wünschst.</p>'}],
+ stage:{1:'Jonas spielt mit Mia. Nicht mit dir.',2:'Du schaust zu. Du wirst wütend auf Jonas.',3:'Die Wut ist riesig. Du willst Jonas ärgern. Der Eisberg ist ganz nah!'},
+ target:'Jonas',
+ others:[['wunsch','Ich sage: „Ich möchte gern mit dir spielen.“',1],
+         ['freund','Ich rufe: „Du bist nicht mehr mein Freund!“',0,'Jonas ist traurig. Die grüne Flagge sinkt. Und deine Wut wird größer.']],
+ drohen:'Ich rufe: „Ich bring dich um!“',crashLine:'„DU BIST NICHT MEHR MEIN FREUND! ICH BRING DICH UM!“',crashWho:'jonas',crashAfter:'Jonas erschrickt. Er ist traurig.',
+ s1:{
+  stopp:{t:'Du sagst: „Stopp!“ Jonas bleibt stehen. Er fragt: <span data-v="jonas">„Was ist denn?“</span> <b>Sag ihm, was du dir wünschst.</b>'},
+  laut:{t:'Hm. Es ist gar nicht zu laut. Das Problem ist ein anderes: Jonas macht nicht, was du dir wünschst. <b>Was passt besser?</b>',again:'Es ist nicht zu laut. Was wünschst du dir von Jonas?'},
+  wunsch:{solve:1,t:'<p>Du sagst: „Ich möchte gern mit dir spielen.“</p><p>Jonas sagt: <span data-v="jonas">„Heute spiele ich Fangen. Spiel doch mit! Und morgen bauen wir Lego.“</span></p><p>Jonas ist trotzdem dein Freund.</p>'}},
+ pause:'Du machst eine kurze Pause. Danach geht es dir besser. Die Titanic fährt sicher vorbei.',
+ insel:'Du gehst in den Ruheraum. Dort wird die Wut kleiner.',
+ earlyTip:'Du kannst Jonas auch sagen, was du dir wünschst.',
+ t2intro:cr=>[
+  {who:'jonas',voice:'erz',html:'<h2>Teil 2: Du bist Jonas</h2><p>Du spielst Fangen mit Mia. Der Kapitän ist dein Freund.</p>'},
+  {who:'kap',voice:'erz',mood:'wuetend',html:(cr?'<p>Der Kapitän ruft:</p>':'<p>Stell dir vor, der Kapitän ruft:</p>')+'<p class="loud" data-v="kap">„DU BIST NICHT MEHR MEIN FREUND!“</p>'}],
+ qs:[
+  {who:'erz',q:'Wie fühlt sich Jonas? Tippe auf das passende Gesicht.',faces:1,opts:[
+   {face:['jonas','froh'],t:'fröhlich',fb:'Schau noch mal. Die Worte tun weh.'},
+   {face:['jonas','traurig'],t:'traurig',ok:1,fb:'Genau. Jonas ist traurig. Er mag den Kapitän doch.'},
+   {face:['jonas','egal'],t:'egal',fb:'Schau noch mal. Jonas ist es nicht egal.'}]},
+  {who:'erz',q:'Ist Jonas noch der Freund vom Kapitän?',opts:[
+   {t:'Nein. Nie mehr.',fb:'Doch! Jonas spielt nur heute mit Mia.'},
+   {t:'Ja. Jonas spielt heute nur mit Mia.',ok:1,fb:'<p><b>Richtig!</b></p><p>Freunde dürfen auch mal mit anderen spielen. Sie bleiben trotzdem Freunde.</p>'},
+   {t:'Jonas findet den Kapitän doof.',fb:'Nein. Jonas mag den Kapitän.'}]},
+  {who:'jonas',q:'Was kann Jonas tun?',opts:[
+   {t:'Jonas rennt weg und sagt nichts.',fb:'Dann weiß der Kapitän nicht, was los ist.'},
+   {t:'Jonas sagt: „Spiel doch mit uns! Und morgen bauen wir Lego.“',ok:1,fb:'Gut. So weiß der Kapitän: Jonas ist noch sein Freund.'},
+   {t:'Jonas ruft: „Dann bist du auch nicht mehr mein Freund!“',fb:'Dann werden beide wütend. Der Eisberg wird größer.'}]},
+  {who:'kap',mood:'sauer',q:'Du bist wieder Kapitän. Welcher Satz sagt, was du dir wünschst?',ov:'kap',opts:[
+   {t:'„Du bist nicht mehr mein Freund!“',fb:'Das stimmt ja gar nicht. Und es macht Jonas traurig.'},
+   {t:'„Ich bring dich um!“',fb:'Jonas erschrickt. Sag, was du dir wirklich wünschst.'},
+   {t:'„Ich möchte gern mit dir spielen.“',ok:1,who:'jonas',mood:'froh',heal:1,fb:'Jonas sagt: <span data-v="jonas">„Morgen spielen wir zusammen. Versprochen!“</span>'}]}],
+ merk:'Ich sage, was ich mir wünsche. Freunde dürfen auch mal mit anderen spielen.'}
+];
+const SOON=[[4,'Die Tür im Nebenraum'],[5,'Laute Tagesgruppe beim Essen'],[6,'Der Nachmittag im Nebenraum']];
+const label=id=>{const t=TECH.find(x=>x[0]===id);if(t)return t[1];if(id==='aushalten')return 'Ich sage nichts und halte es aus.';if(id==='drohen')return C.drohen;const o=C.others.find(x=>x[0]===id);return o?o[1]:id};
+
+/* ---------- Gesichter ---------- */
+const NAMES={erz:()=>'Erzählerin',kap:()=>'Du: Kapitän '+N(),lena:()=>'Lena',tom:()=>'Tom',mia:()=>'Mia',jonas:()=>'Jonas'};
+function mouth(m){return {
+ ruhig:'<path d="M38 66 Q50 73 62 66" stroke="#5a2e1a" stroke-width="3" fill="none" stroke-linecap="round"/>',
+ froh:'<path d="M34 62 Q50 80 66 62 Z" fill="#7a2f22"/>',
+ egal:'<path d="M40 68 L60 68" stroke="#5a2e1a" stroke-width="3" stroke-linecap="round"/>',
+ genervt:'<path d="M38 69 L62 67" stroke="#5a2e1a" stroke-width="3" stroke-linecap="round"/>',
+ sauer:'<path d="M38 72 Q50 64 62 72" stroke="#5a2e1a" stroke-width="3" fill="none" stroke-linecap="round"/>',
+ traurig:'<path d="M39 73 Q50 65 61 73" stroke="#5a2e1a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M64 56 q3 5 0 8 q-3 -3 0 -8Z" fill="#6fb8e0"/>',
+ wuetend:'<path d="M37 73 Q50 62 63 73 Z" fill="#7a2f22"/>',
+ erschrocken:'<ellipse cx="50" cy="69" rx="6" ry="8" fill="#7a2f22"/>',
+ laut:'<ellipse cx="50" cy="68" rx="11" ry="9" fill="#7a2f22"/>'}[m]}
+function brows(m){
+ if(m==='sauer'||m==='wuetend')return '<path d="M30 38 L44 43 M70 38 L56 43" stroke="#3b2414" stroke-width="3.5" stroke-linecap="round"/>';
+ if(m==='genervt')return '<path d="M31 41 L44 42 M69 41 L56 42" stroke="#3b2414" stroke-width="3" stroke-linecap="round"/>';
+ if(m==='traurig')return '<path d="M31 41 L44 37 M69 41 L56 37" stroke="#3b2414" stroke-width="3" stroke-linecap="round"/>';
+ if(m==='erschrocken')return '<path d="M31 35 Q37 31 44 35 M56 35 Q63 31 69 35" stroke="#3b2414" stroke-width="3" fill="none" stroke-linecap="round"/>';
+ return '';}
+const HAIR={
+ kap:'<path d="M20 36 Q50 6 80 36 Z" fill="#1f3b5c"/><rect x="16" y="33" width="68" height="8" rx="4" fill="#132a44"/><rect x="38" y="20" width="24" height="9" rx="3" fill="#fff"/><circle cx="50" cy="24.5" r="3" fill="#e2a24a"/>',
+ lena:'<circle cx="16" cy="44" r="10" fill="#b5652d"/><circle cx="84" cy="44" r="10" fill="#b5652d"/><path d="M22 42 Q50 4 78 42 Q70 26 50 26 Q30 26 22 42Z" fill="#b5652d"/>',
+ tom:'<path d="M23 40 Q26 14 50 14 Q76 14 77 40 Q66 26 50 28 Q34 26 23 40Z" fill="#2b1d14"/>',
+ mia:'<path d="M18 80 Q12 40 30 24 Q50 10 70 24 Q88 40 82 80 L74 80 Q78 50 70 36 Q50 28 30 36 Q22 50 26 80Z" fill="#1e1e2a"/>',
+ jonas:'<path d="M22 42 L26 22 L34 30 L40 16 L48 28 L56 14 L62 28 L70 18 L74 30 L78 42 Q66 28 50 30 Q34 28 22 42Z" fill="#e8c35a"/>'};
+const SKIN={kap:'#f1c9a2',lena:'#f6d2b0',tom:'#d9a57c',mia:'#c58c62',jonas:'#f4d4b4'};
+function face(who,m){
+ if(who==='erz')return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#dbeef8"/><circle cx="50" cy="50" r="26" fill="none" stroke="#8a5a32" stroke-width="7"/><circle cx="50" cy="50" r="7" fill="#8a5a32"/>'+[0,45,90,135,180,225,270,315].map(a=>`<line x1="50" y1="50" x2="${(50+38*Math.cos(a*Math.PI/180)).toFixed(1)}" y2="${(50+38*Math.sin(a*Math.PI/180)).toFixed(1)}" stroke="#8a5a32" stroke-width="5" stroke-linecap="round"/>`).join('')+'</svg>';
+ const eyeR=m==='erschrocken'?5:3.6;
+ const cheeks=m==='wuetend'?'<circle cx="32" cy="60" r="6" fill="#e86b5a" opacity=".6"/><circle cx="68" cy="60" r="6" fill="#e86b5a" opacity=".6"/>':'';
+ const sound=m==='laut'?'<path d="M84 58 q6 6 0 12 M90 52 q10 12 0 24" stroke="#e07a3f" stroke-width="3" fill="none" stroke-linecap="round"/>':'';
+ const back=who==='mia'?HAIR.mia:'';
+ return `<svg viewBox="0 0 100 100">${back}<circle cx="50" cy="52" r="32" fill="${SKIN[who]}"/>${who==='mia'?'<path d="M24 44 Q30 24 50 24 Q70 24 76 44 Q62 32 50 34 Q38 32 24 44Z" fill="#1e1e2a"/>':HAIR[who]}${brows(m)}<circle cx="38" cy="50" r="${eyeR}" fill="#2a1a10"/><circle cx="62" cy="50" r="${eyeR}" fill="#2a1a10"/>${cheeks}${mouth(m)||mouth('ruhig')}${sound}</svg>`;}
+
+/* ---------- Flaggen ---------- */
+function flagSVG(v,color){const y=4+(3-v)*10;return `<svg viewBox="0 0 26 40"><line x1="4" y1="2" x2="4" y2="39" stroke="#555" stroke-width="2.5"/><polygon points="5,${y} 24,${y+6} 5,${y+12}" fill="${color}"/></svg>`}
+function drawFlags(show=true){const f=$('#flags');f.classList.toggle('hide',!show);
+ f.innerHTML=`<span class="flag">${flagSVG(g.me,'#e07a3f')}<span>Mir geht<br>es gut</span></span><span class="flag">${flagSVG(g.others,'#2f8f5b')}<span>Den anderen<br>geht es gut</span></span>`;}
+function pulseFlags(){const f=$('#flags');f.classList.remove('pulse');void f.offsetWidth;f.classList.add('pulse')}
+
+/* ---------- Szene ---------- */
+const W=$('#waves');
+W.innerHTML=[34,54,74,94,114,134].map(r=>`<path class="wave" d="M${(r*.6).toFixed(1)} ${(64-r*.55).toFixed(1)} A ${r} ${r} 0 0 1 ${(r*.6).toFixed(1)} ${(64+r*.55).toFixed(1)}"/>`).join('');
+const setT=(id,v)=>{$(id).style.transform=v};
+const setO=(id,v)=>{$(id).style.opacity=v};
+function caption(t){$('#caption').textContent=t||''}
+function fitLabel(textId,rectId,cx){const t=$(textId),r=$(rectId);let w=120;try{w=t.getComputedTextLength()+30}catch(e){}r.setAttribute('width',w);r.setAttribute('x',cx-w/2)}
+function labels(){const c=C||CH[0];$('#tipText').textContent=c.tip;fitLabel('#tipText','#tipRect',0);
+ $('#blaText').textContent=c.bubble||'';if(c.bubble){fitLabel('#blaText','#blaRect',68)}}
+function waves(n){const c=C||CH[0];if(!c.waves)n=0;[...W.children].forEach((p,i)=>p.classList.toggle('on',i<n));setO('#bla',n>=4&&c.bubble?1:0)}
+const BX={1:640,2:565,3:497},BS={1:.45,2:.75,3:1};
+function berg(stage,{noise=true,tip=true,under=true,size}={}){
+ if(!stage){setO('#bergT',0);setO('#bergU',0);setO('#underLabel',0);waves(0);return}
+ labels();
+ setO('#bergT',1);setO('#bergU',under||size?1:0);
+ setT('#bergT',`translateX(${BX[stage]}px)`);setT('#bergU',`translateX(${BX[stage]}px)`);
+ setT('#under',`scale(${BS[size||stage]})`);
+ setO('#tipLabel',tip?1:0);
+ $('#underText').textContent=(C||CH[0]).under[size||stage];setO('#underLabel',under?1:0);
+ waves(noise?stage*2:0);}
+function bergAway(){setT('#bergT','translateX(900px)');setT('#bergU','translateX(900px)');setO('#underLabel',0);waves(0)}
+function shipReset(){setT('#shipMove','none');setT('#shipFlip','none');setT('#insel','translateX(-300px)');setO('#kratzer',0)}
+function toInsel(){setT('#insel','translateX(0px)');setT('#shipFlip','scaleX(-1)');setT('#shipMove','translateX(-10px)');waves(0);setO('#underLabel',0)}
+function crash(){setT('#bergT','translateX(448px)');setT('#bergU','translateX(448px)');setT('#under','scale(1)');setO('#bergU',1);
+ const s=$('#shipShake');s.classList.remove('shake');void s.getBoundingClientRect();if(!reduce)s.classList.add('shake');setO('#kratzer',1)}
+function tapScene(which){return new Promise(res=>{
+ const hot=$(which==='tip'?'#hotTip':'#hotUnder'),ring=$(which==='tip'?'#ringTip':'#ringUnder');
+ hot.classList.add('on');ring.classList.add('on');
+ hot.addEventListener('click',()=>{hot.classList.remove('on');ring.classList.remove('on');res()},{once:true});});}
+function clearTaps(){document.querySelectorAll('.hot.on,.ringc.on').forEach(e=>e.classList.remove('on'))}
+
+/* ---------- Atmen ---------- */
+function breatheIn(){return new Promise(res=>{
+ const b=$('#breath'),c=$('#bCircle'),t=$('#bText');
+ panel.innerHTML=`<div class="talk"><div class="portrait">${face('kap','ruhig')}</div><div class="text"><div class="say"><p>Halte den Kreis gedrückt. Atme dabei ein und zähle bis 6.</p></div></div></div>`;
+ if(S.auto)say([{t:'Halte den Kreis gedrückt. Atme dabei ein und zähle bis 6.',role:'erz',style:'ruhig'}]);
+ b.classList.add('on');t.textContent='Gedrückt halten und einatmen';c.textContent='1';c.style.transition='transform .15s linear';c.style.transform='scale(.55)';
+ let ms=0,hold=false,done=false;
+ const tick=setInterval(()=>{if(done)return;
+  if(hold){ms+=100;if(ms>=6000){done=true;clearInterval(tick);c.textContent='6';t.textContent='Super! Jetzt loslassen.';setTimeout(()=>{b.classList.remove('on');cleanup();res()},900);return}
+   c.textContent=Math.floor(ms/1000)+1;t.textContent='Einatmen … weiter zählen';}
+  else if(ms>0)t.textContent='Halte weiter fest – bis 6!';
+  c.style.transform=`scale(${(.55+.45*ms/6000).toFixed(3)})`;},100);
+ const on=e=>{e.preventDefault();hold=true},off=()=>{hold=false};
+ const kd=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hold=true}},ku=e=>{if(e.key===' '||e.key==='Enter')hold=false};
+ c.addEventListener('pointerdown',on);c.addEventListener('pointerup',off);c.addEventListener('pointerleave',off);c.addEventListener('pointercancel',off);
+ c.addEventListener('keydown',kd);c.addEventListener('keyup',ku);c.oncontextmenu=e=>e.preventDefault();
+ function cleanup(){c.removeEventListener('pointerdown',on);c.removeEventListener('pointerup',off);c.removeEventListener('pointerleave',off);c.removeEventListener('pointercancel',off);c.removeEventListener('keydown',kd);c.removeEventListener('keyup',ku)}
+ c.focus({preventScroll:true});});}
+async function breatheOut(){const b=$('#breath'),c=$('#bCircle'),t=$('#bText');
+ panel.innerHTML=`<div class="talk"><div class="portrait">${face('kap','ruhig')}</div><div class="text"><div class="say"><p>Atme langsam aus. Schau, wie der Kreis kleiner wird.</p></div></div></div>`;
+ if(S.auto)say([{t:'Atme langsam aus.',role:'erz',style:'ruhig'}]);
+ b.classList.add('on');c.textContent='';c.style.transition='none';c.style.transform='scale(1)';t.textContent='Langsam ausatmen …';
+ await wait(60);c.style.transition='transform 5s ease-in-out';c.style.transform='scale(.55)';await wait(5200);b.classList.remove('on');}
+
+/* ---------- Gesprächsfeld ---------- */
+function show({who='erz',mood='ruhig',voice,html='',extra='',buttons=[]}){
+ hush();clearTaps();panel.dataset.voice=voice||who;
+ panel.innerHTML=`<div class="talk"><div class="portrait">${face(who,mood)}</div><div class="text"><div class="who"><span class="speaker">${NAMES[who]()}</span><button class="spk nospeak" data-main="1" aria-label="Text vorlesen">${SPK}</button></div><div class="say">${html}</div>${extra}</div></div><div class="actions"></div>`;
+ const a=panel.querySelector('.actions');
+ const els=buttons.map(b=>{const el=document.createElement('button');el.className=b.cls||'primary';el.textContent=b.label;el.onclick=b.on;if(b.disabled)el.disabled=true;a.appendChild(el);return el});
+ panel.querySelectorAll('.spk').forEach(s=>s.onclick=()=>s.dataset.main?speakEl(panel.querySelector('.say'),panel.dataset.voice):say([{t:s.dataset.say.replace(/[„“"]/g,''),role:s.dataset.role||'erz',style:'normal'}]));
+ panel.scrollTop=0;
+ const f=panel.querySelector('.actions .primary:not(:disabled)')||panel.querySelector('.choice');if(f)f.focus({preventScroll:true});
+ if(S.auto)speakEl(panel.querySelector('.say'),panel.dataset.voice);
+ return els;}
+function seq(cards,done){let i=0;const step=()=>{if(i>=cards.length)return done();const c=cards[i++];if(c.fx)c.fx();
+ const [btn]=show({...c,buttons:[{label:c.next||'Weiter',on:step,disabled:!!c.task}]});
+ if(c.task)c.task().then(after=>{if(after){panel.querySelector('.say').insertAdjacentHTML('beforeend',after);if(S.auto)speakEl(panel.querySelector('.say .after'),panel.dataset.voice)}
+  panel.querySelectorAll('.task-line').forEach(t=>t.remove());btn.disabled=false;btn.focus({preventScroll:true})});};step()}
+const fb=(cls,t)=>`<div class="fb ${cls}">${t}</div>`;
+const task=t=>`<p class="task-line">${t}</p>`;
+
+/* ---------- Start ---------- */
+function start(){
+ C=null;shipReset();berg(0);caption('');drawFlags(false);$('#hTitle').textContent='Kapitän auf der Titanic';
+ if(S.name&&S.cp!=='start'){
+  show({html:`<h2>Willkommen zurück, Kapitän ${N()}!</h2><p>Du kannst weiterspielen.</p>`,
+   buttons:[{label:'Stimmen testen',cls:'secondary ttsonly',on:voiceTest},{label:'Neu anfangen',cls:'secondary',on:askReset},{label:'Weiterspielen',on:resume}]});
+ }else{
+  show({html:'<h2>Kapitän auf der Titanic</h2><p>Ein Spiel über den Wut-Eisberg.</p>',buttons:[{label:'Stimmen testen',cls:'secondary ttsonly',on:voiceTest},{label:'Los geht’s',on:askName}]});
+ }}
+function voiceTest(){
+ const SAMPLE={erz:['Erzählerin','Hallo! Ich erzähle die Geschichte.'],kap:['Kapitän (Junge)','Ich bin der Kapitän der Titanic.'],lena:['Lena','Und dann hab ich, und dann, weißt du was?'],tom:['Tom','Hallo, ich bin Tom.'],mia:['Mia','Hallo, ich bin Mia.'],jonas:['Jonas','Hallo, ich bin Jonas.']};
+ const gname={f:'weiblich',m:'männlich','?':'unbekannt'};
+ const rows=Object.entries(SAMPLE).map(([r,[n]])=>`<div class="opt"><button class="choice" data-r="${r}"><span><b>${n}</b><br><small>${V[r]?esc(V[r].name):'–'}</small></span></button></div>`).join('');
+ const noMale=!found.some(v=>gender(v)==='m');
+ show({html:'<h2>Stimmen testen</h2><p>Tippe auf eine Figur, um ihre Stimme zu hören.</p>',
+  extra:`<div class="vlist">${rows}</div><p class="tip nospeak">Gefundene Stimmen auf diesem Gerät: ${found.map(v=>esc(v.name)+' ('+gname[gender(v)]+')').join(', ')||'keine'}.</p>`+
+   (noMale?'<p class="tip nospeak">Es gibt keine männliche Stimme. Der Kapitän klingt darum wie ein Mädchen. Tipp: In den Einstellungen des Geräts eine männliche deutsche Stimme laden (iPad: „Markus“ oder „Yannick“, Windows: „Stefan“). Am besten die Version „erweitert“ oder „Premium“.</p>':''),
+  buttons:[{label:'Zurück',on:start}]});
+ panel.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=b.dataset.r;say([{t:SAMPLE[r][1],role:r,style:r==='lena'?'laut':'normal'}])});}
+function askReset(){show({html:'<p>Wirklich neu anfangen? Dann wird dein Logbuch gelöscht.</p>',
+ buttons:[{label:'Nein, zurück',cls:'secondary',on:start},{label:'Ja, neu anfangen',on:()=>{const a=S.auto,vv=S.vol;S=fresh();S.auto=a;S.vol=vv;save();start()}}]})}
+function resume(){
+ if(S.cp==='intro')return intro();
+ if(S.cp==='t1')return teil1(S.ch);
+ if(S.cp==='t2')return teil2(S.ch);
+ if(S.name)return menu();
+ askName();}
+function askName(){
+ show({html:'<h2>Wie heißt du, Kapitän?</h2>',extra:'<form id="nf"><input type="text" id="nm" maxlength="20" autocomplete="off" aria-label="Dein Name"></form>',buttons:[{label:'Fertig',on:()=>$('#nf').requestSubmit()}]});
+ const i=$('#nm');i.value=S.name||'';i.focus();
+ $('#nf').onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!v){i.placeholder='Bitte Namen eingeben';i.focus();return}S.name=v;S.cp='intro';save();intro()};}
+
+/* ---------- Seekarte: Kapitel wählen ---------- */
+function menu(){
+ C=null;newRun();shipReset();berg(0);caption('Seekarte');drawFlags(false);$('#hTitle').textContent='Seekarte';
+ S.cp='menu';save();
+ const next=(CH.find(c=>S.done[c.n]===undefined)||{}).n;
+ const items=CH.map(c=>{const st=S.done[c.n];const sterne=st===undefined?'':' '+'★'.repeat(st)+'☆'.repeat(3-st);
+  return `<div class="opt"><button class="choice${st!==undefined?' done':''}" data-ch="${c.n}"><span><b>Kapitel ${c.n}:</b> ${esc(c.title)}<span class="nospeak" style="color:#e7a51c">${sterne}</span>${c.n===next?'<br><small>Als Nächstes</small>':''}</span></button></div>`}).join('')
+  +SOON.map(([n,t])=>`<div class="opt"><button class="choice" disabled><span><b>Kapitel ${n}:</b> ${esc(t)}<br><small>kommt bald</small></span></button></div>`).join('');
+ show({html:`<h2>Seekarte von Kapitän ${N()}</h2><p>Wähle ein Kapitel.</p>`,extra:`<div class="choices" style="margin-top:8px">${items}</div>`,
+  buttons:[{label:'Einführung noch einmal',cls:'secondary',on:intro},{label:'Zum Start',cls:'secondary',on:start}]});
+ panel.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>teil1(+b.dataset.ch));}
+
+/* ---------- Einführung ---------- */
+function techWorkshop(){return new Promise(res=>{
+ const box=panel.querySelector('.say');
+ box.insertAdjacentHTML('beforeend','<div class="choices" id="tw">'+TECH.map(([id,l])=>`<button class="choice" data-id="${id}">${IC[id]}<span>${esc(l)}</span></button>`).join('')+'</div><p class="tip" id="twInfo">0 von 6 entdeckt</p>');
+ const seen=new Set();let freed=false;
+ box.querySelectorAll('#tw .choice').forEach(b=>b.onclick=()=>{const id=b.dataset.id;seen.add(id);b.classList.add('done');
+  const l=TECH.find(t=>t[0]===id)[1];
+  $('#twInfo').textContent=`${l}: ${TECH_INFO[id]} (${seen.size} von 6 entdeckt)`;
+  if(S.auto)say([{t:l,role:'kap',style:'normal'},{t:TECH_INFO[id],role:'erz',style:'normal'}]);
+  if(!freed&&seen.size>=3){freed=true;res()}});});}
+function intro(){
+ C=null;newRun();shipReset();berg(0);drawFlags(false);caption('Deine Titanic');$('#hTitle').textContent='Kapitän auf der Titanic';
+ S.cp='intro';save();
+ seq([
+  {html:`<p>Hallo, Kapitän ${N()}!</p><p>Du steuerst die Titanic.</p>`},
+  {who:'kap',mood:'ruhig',html:'<p>„Ich habe Autismus. Ich höre Geräusche lauter als andere. Laute Stimmen sind schwer für mich.</p><p>Das ist nicht falsch. Mein Kopf ist so.“</p>'},
+  {fx:()=>berg(1,{noise:false,tip:false,under:false}),html:'<p>Da ist ein Eisberg. Er ist ein <b>Bild für Wut</b>. Kein echter Eisberg.</p>'+task('Tippe auf die Spitze vom Eisberg.'),
+   task:async()=>{await tapScene('tip');berg(1,{noise:true,under:false});return '<p class="after"><b>Die Spitze zeigt: Etwas stört mich.</b> Zum Beispiel: Es ist zu laut.</p>'}},
+  {html:'<p>Was ist unter Wasser?</p>'+task('Tippe ins Wasser unter den Eisberg.'),
+   task:async()=>{await tapScene('under');berg(1,{noise:true,size:3});return '<p class="after"><b>Unter Wasser ist er viel größer!</b> Da wächst die Wut. Dann willst du ärgern oder hauen.</p>'}},
+  {fx:()=>berg(1,{noise:true}),html:'<p>Darum: <b>Schau früh auf die Spitze.</b> Dann kannst du gut ausweichen.</p>'},
+  {fx:()=>drawFlags(true),html:'<p>Du hast zwei Flaggen.</p>'+task('Tippe oben auf die Flaggen.'),
+   task:()=>new Promise(res=>{const f=$('#flags');f.classList.add('task');f.onclick=()=>{f.onclick=null;f.classList.remove('task');pulseFlags();res('<p class="after">Orange: <b>Mir geht es gut.</b><br>Grün: <b>Den anderen geht es gut.</b><br>Halte beide Flaggen oben!</p>')}})},
+  {html:'<p>Das sind deine <b>Kapitäns-Techniken</b>.</p>'+task('Tippe die Techniken an.'),task:techWorkshop},
+  {html:'<p>Die Titanic geht hier <b>nicht unter</b>. Du darfst alles ausprobieren.</p>',next:S.done[1]!==undefined?'Zur Seekarte':'Kapitel 1 starten'}
+ ],()=>{if(S.done[1]!==undefined)menu();else teil1(1)});}
+
+/* ---------- Teil 1: Kapitän ---------- */
+function teil1(n){
+ C=CH.find(c=>c.n===n)||CH[0];S.ch=C.n;S.cp='t1';save();
+ newRun();shipReset();berg(0);drawFlags(true);caption('In dir drin: deine Titanic');$('#hTitle').textContent=`Kapitel ${C.n}: ${C.title}`;
+ seq([...C.intro,
+  {fx:()=>berg(1,{tip:false,under:false}),html:'<p>Schau auf die Titanic.</p>'+task('Findest du die Spitze vom Wut-Eisberg? Tippe darauf.'),
+   task:async()=>{await tapScene('tip');berg(1);return `<p class="after"><b>Gut erkannt!</b> Die Spitze zeigt: ${esc(C.tip)} So fängt Wut an.</p>`},next:'Was tust du?'}
+ ],()=>decide());}
+const MOOD={1:'genervt',2:'sauer',3:'wuetend'};
+function decide(f){
+ berg(g.stage);drawFlags(true);
+ const opts=[...C.others.map(o=>[o[0],o[1],o[2]?'talk':'bad']),['aushalten','Ich sage nichts und halte es aus.','aushalten']];
+ if(g.stage===3)opts.push(['drohen',C.drohen,'drohen']);
+ const btn=(id,l,icon)=>`<div class="opt"><button class="choice" data-id="${id}">${IC[icon]}<span>${esc(l)}</span></button>${spkBtn(l,'Vorlesen: '+esc(l),'kap')}</div>`;
+ show({who:'kap',voice:'erz',mood:MOOD[g.stage],html:(f?fb(f[0],f[1]):'')+`<p>${C.stage[g.stage]} <b>Was tust du?</b></p>`,
+  extra:`<div class="glabel">Deine Kapitäns-Techniken</div><div class="choices">${TECH.map(([id,l])=>btn(id,l,id)).join('')}</div><div class="glabel">Andere Wege</div><div class="choices">${opts.map(o=>btn(...o)).join('')}</div>`});
+ panel.querySelectorAll('.choice').forEach(b=>b.onclick=()=>choose(b.dataset.id));}
+function grow(f){if(g.stage>=3)return crashT1();g.stage++;pulseFlags();decide(f)}
+const TOO_ANGRY=['bad','Die Wut ist zu groß zum Reden. Atme zuerst. Oder fahr zur Ruheinsel.'];
+async function choose(id){
+ const s=g.stage;g.used.push(id);hush();
+ if(id!=='aus')g.pending=false;
+ if(id!=='stopp')g.stoppN=0;
+ const other=C.others.find(o=>o[0]===id);
+ const talk=id==='laut'||(other&&other[2]);
+ if(s===1&&C.s1[id]&&id!=='stopp'){const e=C.s1[id];
+  if(e.solve)return success('talk',e.t);
+  const again=g.said&&e.again;if(e.said)g.said=true;
+  return decide([e.cls||'',again?e.again:e.t]);}
+ if(talk){
+  if(s===2){g.others=Math.max(0,g.others-1);return decide(['bad',`Du sagst es sehr wütend. Es klingt wie Schreien. ${C.target} erschrickt. Die grüne Flagge sinkt. <b>Tipp:</b> Erst die Wut kleiner machen.`])}
+  return decide(TOO_ANGRY);}
+ if(other){g.others=Math.max(0,g.others-1);return grow(['bad',other[3]])}
+ switch(id){
+ case 'ein6':await breatheIn();g.pending=true;return decide(['','Gut eingeatmet! Was kommt jetzt?']);
+ case 'aus':
+  if(!g.pending)return decide(['bad','Zuerst einatmen und bis 6 zählen. Dann ausatmen.']);
+  g.pending=false;await breatheOut();
+  if(s>1){g.stage--;return decide(['good','Dein Körper wird ruhiger. <b>Der Eisberg wird kleiner!</b>'])}
+  return decide(['','Du bist ruhig. Aber das Problem ist noch da. Was hilft jetzt?']);
+ case 'stopp':
+  g.stoppN++;
+  if(s===1)return decide(['',C.s1.stopp.t]);
+  if(g.stoppN>=2)return decide(['','Die Maschinen stehen. Aber das Problem ist noch da. Was hilft jetzt wirklich?']);
+  return decide(['good','Du sagst „Stopp“ zu dir selbst. <b>Der Eisberg kommt nicht näher.</b> Gut gebremst!']);
+ case 'pause':
+  if(s<3)return success('pause');
+  return decide(TOO_ANGRY);
+ case 'insel':return success('insel');
+ case 'aushalten':g.me=Math.max(0,g.me-1);
+  return grow(['bad','Das Problem ist noch da. Die orange Flagge sinkt. Der Eisberg wächst trotzdem.']);
+ case 'drohen':return crashT1();
+ }}
+function success(kind,txt){
+ const early=g.stage===1&&!g.said;
+ g.me=Math.min(3,g.me+1);drawFlags(true);
+ if(kind==='insel')toInsel();else bergAway();
+ const body=kind==='talk'?txt:kind==='insel'?`<p>${C.insel}</p>`+(early?fb('','<b>Tipp:</b> '+C.earlyTip):''):`<p>Du sagst: „Ich brauche eine Pause.“ ${C.pause}</p>`;
+ seq([
+  {html:'<h2>Geschafft!</h2>'+body},
+  {who:'kap',mood:'froh',html:'<p>„Puh. Jetzt geht es mir besser.“</p>',next:'Weiter zu Teil 2'}
+ ],endTeil1);}
+function crashT1(){
+ g.crashed=true;g.others=0;g.me=Math.max(0,g.me-1);crash();drawFlags(true);pulseFlags();
+ seq([
+  {html:'<h2>Rums!</h2><p>Die Titanic hat einen Kratzer. Aber sie schwimmt noch.</p>'},
+  {who:'kap',mood:'wuetend',html:`<p class="loud">${C.crashLine}</p>`},
+  {who:C.crashWho,voice:'erz',mood:'erschrocken',html:`<p>${C.crashAfter}</p>`},
+  {html:'<p>Das war schwer. Das passiert.</p><p>In Teil 2 schaust du: Wie fühlen sich die anderen?</p>',next:'Weiter zu Teil 2'}
+ ],endTeil1);}
+function endTeil1(){S.cur={ch:C.n,crashed:g.crashed,used:g.used,me:g.me,others:g.others};S.cp='t2';save();teil2(C.n)}
+
+/* ---------- Teil 2: Perspektivwechsel ---------- */
+function quiz(qd,done){
+ const {who,mood='ruhig',q,pre='',faces=false,opts,ov='erz'}=qd;
+ let tries=0;
+ const render=(f,disabled=[])=>{
+  const items=opts.map((o,i)=>faces
+   ?`<button class="facebtn choice" data-i="${i}" ${disabled.includes(i)?'disabled':''}>${face(o.face[0],o.face[1])}<span>${o.t}</span></button>`
+   :`<div class="opt"><button class="choice" data-i="${i}" ${disabled.includes(i)?'disabled':''}><span>${o.t}</span></button>${spkBtn(o.t,'Vorlesen',ov)}</div>`).join('');
+  show({who,voice:'erz',mood,html:(f?fb(f[0],f[1]):'')+pre+`<p><b>${q}</b></p>`,extra:`<div class="${faces?'faces':'choices'}" style="margin-top:8px">${items}</div>`});
+  panel.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,o=opts[i];tries++;
+   if(o.ok){if(tries===1)g.first++;if(o.heal){g.others=3;drawFlags(true);pulseFlags()}
+    show({who:o.who||who,voice:'erz',mood:o.mood||mood,html:fb('good',o.fb),buttons:[{label:'Weiter',on:done}]})}
+   else render(['bad',o.fb],[...disabled,i]);});};
+ render();}
+function teil2(n){
+ C=CH.find(c=>c.n===n)||CH[0];
+ const c=(S.cur&&S.cur.ch===C.n)?S.cur:{crashed:false,used:[],me:3,others:3};
+ newRun();g.crashed=c.crashed;g.used=c.used;g.me=c.me;g.others=c.crashed?0:1;
+ shipReset();drawFlags(true);$('#hTitle').textContent=`Kapitel ${C.n}: ${C.title}`;
+ berg(3,{noise:false});if(c.crashed)crash();
+ caption('Die Titanic vom Kapitän');
+ let i=0;const nextQ=()=>{if(i>=C.qs.length)return finish();quiz(C.qs[i++],nextQ)};
+ seq(C.t2intro(c.crashed),nextQ);}
+
+/* ---------- Logbuch ---------- */
+function finish(){
+ const e={ch:C.n,date:new Date().toLocaleDateString('de-DE'),crashed:g.crashed,used:g.used,me:g.me,first:g.first};
+ S.log.push(e);S.done[C.n]=Math.max(S.done[C.n]||0,stars(e));S.cp='menu';S.cur=null;save();logbuch(e);}
+function logbuch(e){
+ shipReset();berg(0);caption('');$('#hTitle').textContent=`Logbuch – Kapitel ${C.n}`;
+ const tech=[...new Set(e.used)].filter(id=>isTech(id)||C.others.some(o=>o[0]===id&&o[2]));
+ const st=stars(e);
+ const list=ids=>'<div class="techlist">'+ids.map(id=>`<div class="tech">${IC[id]||IC.talk}<span>${esc(label(id))}</span></div>`).join('')+'</div>';
+ const nx=CH.find(c=>c.n===C.n+1);
+ show({who:'kap',voice:'erz',mood:'froh',html:`<h2>Logbuch von Kapitän ${N()}</h2>
+  <div class="stars nospeak" aria-label="${st} von 3 Sternen">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>
+  <p>${e.crashed?'Die Titanic hat den Eisberg berührt. Jetzt kennst du Wege für das nächste Mal.':'Du bist am Wut-Eisberg vorbeigekommen. Super!'}</p>
+  ${tech.length?'<p><b>Das hast du benutzt:</b></p>'+list(tech):''}
+  <p><b>Das merke ich mir:</b> ${C.merk}</p>`,
+  buttons:[{label:'Zur Seekarte',cls:'secondary',on:menu},{label:'Noch einmal spielen',cls:nx?'secondary':'primary',on:()=>teil1(C.n)},
+   ...(nx?[{label:`Weiter: Kapitel ${nx.n}`,on:()=>teil1(nx.n)}]:[])]});}
+
+start();
+}
+</script>
+</body>
+</html>
